@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mermaid Hunt</title>
+<meta name="claude:search" content="Mermaid Hunt is an underwater arcade game with six depth zones and two-player duels. Players aim and cast hooks at a swimming mermaid, adding hook values to reach a target without going over. It has a logo start screen, levels, and keyboard, mouse and touch controls.">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;font-family:Arial,Helvetica,sans-serif}
+body{margin:0;min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:8px;color:#f4fbff;background:linear-gradient(145deg,#020d25,#042d4c 55%,#031329);text-align:center}
+[hidden]{display:none!important}
+button{border:0;border-radius:11px;padding:9px 14px;color:#fff;background:linear-gradient(110deg,#00b4d8,#0077b6);font:bold .95rem Arial,sans-serif;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible{outline:3px solid #ffd166;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#splash{width:min(100%,640px)}
+#splash svg{width:min(150px,22vh);height:auto;animation:bob 3s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-6px)}}
+#splash h1{margin:4px 0 0;color:#90e0ef;font-size:clamp(2.2rem,8vw,3.6rem);text-shadow:0 0 14px #00b4d8}
+#splash .sub{margin:2px 0 12px;color:#caf0f8;letter-spacing:4px;font-size:.85rem}
+.cards{display:flex;flex-wrap:wrap;gap:10px;text-align:left;margin-bottom:14px}
+.card{flex:1 1 260px;border:1px solid #90e0ef55;border-radius:14px;padding:10px 14px;background:#02162ecc;font-size:.9rem;line-height:1.5}
+.card h2{margin:0 0 4px;font-size:1rem;color:#90e0ef}
+.card ul{margin:0;padding-left:18px}
+#continue-btn{font-size:1.15rem;padding:13px 44px}
+.modes{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}
+.duel-help{font-size:.85rem;line-height:1.5;color:#b8dce8}
+</style>
+<main id="splash">
+  <svg viewBox="0 0 160 160" role="img" aria-label="Mermaid Hunt logo">
+    <circle cx="80" cy="80" r="74" fill="#063a63" stroke="#90e0ef" stroke-width="4"/>
+    <path d="M52 34 C92 52 102 86 76 112 C70 118 62 120 54 118 C72 100 72 76 52 34Z" fill="#20d4b0"/>
+    <path d="M70 108 C52 108 38 118 32 140 C50 134 58 136 66 144 C68 130 74 120 82 114Z" fill="#20d4b0"/>
+    <path d="M62 62q14 4 20 16M70 84q8 2 13 10" stroke="#0b7f72" stroke-width="3" fill="none"/>
+    <path d="M115 18V88a15 15 0 0 1-30 0l10 8" fill="none" stroke="#ffd166" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <g fill="none" stroke="#caf0f8" stroke-width="2"><circle cx="128" cy="108" r="7"/><circle cx="117" cy="128" r="4"/><circle cx="36" cy="66" r="5"/></g>
+  </svg>
+  <h1>Mermaid Hunt</h1>
+  <p class="sub">DEEP SEA ADVENTURE</p>
+  <div class="cards">
+    <section class="card">
+      <h2>How to play</h2>
+      <ul>
+        <li>Cast hooks and hit the swimming mermaid.</li>
+        <li>Each hit adds the hook's value (1 to 3) to your sum.</li>
+        <li>Reach the target exactly to win. Go over and she escapes.</li>
+      </ul>
+    </section>
+    <section class="card">
+      <h2>Controls</h2>
+      <ul>
+        <li><b>Aim:</b> ◀ ▶ keys, or move or tap on the ocean</li>
+        <li><b>Cast:</b> Space, or the Cast Hook button</li>
+        <li><b>R:</b> restart level &nbsp; <b>L:</b> next level</li>
+        <li><b>Esc:</b> pause and show this screen</li>
+        <li><b>Dive deeper:</b> watch for wreckage, currents, thieves, darkness and vents</li>
+      </ul>
+    </section>
+  </div>
+  <div class="modes">
+    <button id="continue-btn" type="button" autofocus>Continue ▶</button>
+    <button id="solo-btn" type="button" hidden>New solo game</button>
+    <button id="turns-btn" type="button">2 Players: Take turns</button>
+    <button id="race-btn" type="button">2 Players: Race</button>
+  </div>
+  <p class="duel-help"><b>Duels:</b> best of five rounds. Hit the target exactly to take a round; go over and your rival takes it.<br>
+  <b>Take turns:</b> share the solo controls. <b>Race:</b> Player 1 uses A, D, W. Player 2 uses ◀, ▶, Enter. Touch buttons work too.</p>
+</main>
+
+<style>
+#game{width:min(100%,calc((100vh - 130px)*900/520),1100px);min-width:min(100%,320px)}
+@supports (height:100dvh){#game{width:min(100%,calc((100dvh - 130px)*900/520),1100px)}}
+#game.duel{width:min(100%,calc((100vh - 200px)*900/520),1100px)}
+@supports (height:100dvh){#game.duel{width:min(100%,calc((100dvh - 200px)*900/520),1100px)}}
+.bar{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin-bottom:8px}
+.hud{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px;margin-bottom:6px;font-weight:bold;font-size:.95rem;color:#ffd166}
+canvas{display:block;width:100%;height:auto;border:2px solid #90e0ef88;border-radius:14px;touch-action:none;cursor:crosshair}
+.pads{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-bottom:8px;font-weight:bold}
+.pads div{display:flex;gap:4px;align-items:center;margin:0 auto;touch-action:none;user-select:none;-webkit-user-select:none}
+#message{margin:8px 0 0;min-height:2.4em;font-weight:bold;color:#ffe6d5}
+</style>
+<main id="game" hidden>
+  <div class="hud">
+    <span id="level-el"></span><span id="sum-el"></span><span id="next-el"></span>
+    <span id="hooks-el"></span><span id="score-el"></span>
+  </div>
+  <div class="hud" id="duel-hud" hidden><span id="p1-el"></span><span id="p2-el" style="color:#7dffb0"></span></div>
+  <canvas id="ocean" width="900" height="520" aria-label="Underwater play area"></canvas>
+  <p id="message" aria-live="polite"></p>
+  <div class="pads" id="pads" hidden>
+    <div><span style="color:#ffd166">P1</span><button type="button" data-key="KeyA" aria-label="Player 1 left">◀</button><button type="button" data-cast="0">Cast</button><button type="button" data-key="KeyD" aria-label="Player 1 right">▶</button></div>
+    <div><span style="color:#7dffb0">P2</span><button type="button" data-key="ArrowLeft" aria-label="Player 2 left">◀</button><button type="button" data-cast="1">Cast</button><button type="button" data-key="ArrowRight" aria-label="Player 2 right">▶</button></div>
+  </div>
+  <div class="bar">
+    <button id="cast-btn" type="button">Cast Hook</button>
+    <button id="next-btn" type="button" hidden>Next Level</button>
+    <button id="restart-btn" type="button">Restart</button>
+    <button id="sound-btn" type="button">Sound: On</button>
+    <button id="help-btn" type="button">Help</button>
+  </div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const canvas = $("ocean"), ctx = canvas.getContext("2d");
+const W = 900, H = 520;
+const keys = {};
+let level = 1, wins = 0, losses = 0;
+let target, over, won, sparks, playing = false, started = false;
+let mode = "solo", players = [], turn = 0, winner = 0, round = 1, match = [0, 0], soloLevel = 1;
+let time = 0, last = 0, messageText = "";
+const mermaid = { x: W / 2, y: 305, dir: 1, mode: "swim" };
+const bubbles = Array.from({ length: 40 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 4 + 2, v: Math.random() + .4 }));
+const fishes = Array.from({ length: 6 }, (_, i) => ({ x: Math.random() * W, y: 90 + i * 60, v: Math.random() + .5, d: i % 2 ? 1 : -1 }));
+
+// One entry per depth zone. To add a zone, add an entry (plus drawing code for new scenery).
+const ZONES = [
+  { name: "Sunny reef",       colors: ["#12a9c9", "#04426e"], floor: "#c7a052", scenery: "reef",  current: 0,   hum: 130, fish: true },
+  { name: "Kelp forest",      colors: ["#1f8f6a", "#06322f"], floor: "#8a7a45", scenery: "kelp",  current: 0,   hum: 110, fish: true },
+  { name: "Sunken shipwreck", colors: ["#1d6f86", "#08243a"], floor: "#8d7750", scenery: "wreck", current: 0,   hum: 90,  fish: true },
+  { name: "Open blue",        colors: ["#0b63b5", "#021b4a"], floor: "#5f6f86", scenery: "open",  current: 1.6, hum: 100, fish: false },
+  { name: "Twilight trench",  colors: ["#142a63", "#030617"], floor: "#2b3350", scenery: "trench",current: 0,   hum: 70,  fish: false, dark: true },
+  { name: "Volcanic vents",   colors: ["#5a1f2b", "#12070f"], floor: "#2d2326", scenery: "vents", current: 0,   hum: 55,  fish: false }
+];
+const TIMES = [ { name: "Morning", tint: null }, { name: "Sunset", tint: "rgba(255,120,40,.16)" }, { name: "Moonlit", tint: "rgba(5,10,60,.3)" } ];
+const BLOCKS = [[170, 175, 130, 14], [430, 110, 14, 100], [600, 190, 140, 14]];  // wreck planks and mast
+const VENTS = [250, 650];
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let zone = ZONES[0], tod = TIMES[0], storm = false, thief = null, thiefWait = 0, dive = 0, drift = 0;
+let lightX = W / 2, lightY = 300, audio = null, hum = null, soundOn = true;
+const DIVE = 130;
+const shadeCanvas = Object.assign(document.createElement("canvas"), { width: W, height: H });
+const shadeCtx = shadeCanvas.getContext("2d");
+const snapshotCanvas = Object.assign(document.createElement("canvas"), { width: W, height: H });
+
+function tone(freq, length, volume = .08, type = "sine", delay = 0) {
+  if (!audio || !soundOn) return;
+  const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + delay;
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  g.gain.setValueAtTime(volume, t); g.gain.exponentialRampToValueAtTime(.001, t + length);
+  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + length);
+}
+function startSound() {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return;
+  try {
+    if (!audio) {
+      audio = new Ctx();
+      const o = audio.createOscillator(), g = audio.createGain();
+      g.gain.value = .04; o.frequency.value = zone.hum; o.connect(g).connect(audio.destination); o.start();
+      hum = { o, g };
+    }
+    if (soundOn) audio.resume();
+  } catch (e) { audio = null; }
+}
+
+const roll = () => Math.floor(Math.random() * 3) + 1;
+const say = text => { messageText = text; $("message").textContent = text; };
+
+const COLORS = ["#ffd166", "#7dffb0"];
+const matchOver = () => Math.max(...match) >= 3;
+const newPlayer = x => ({ sum: 0, casts: 0, next: roll(), rigX: x, hook: null });
+
+function updateHud() {
+  const solo = mode === "solo", p = players[turn];
+  $("level-el").textContent = (solo ? "Level " : "Round ") + level + " · " + zone.name + " · " + tod.name + (storm ? " · Storm" : "");
+  $("sum-el").textContent = solo ? "Sum: " + p.sum + " / " + target : "Target: " + target;
+  $("next-el").textContent = solo ? "Next hook: " + p.next : mode === "turns" ? "Turn: Player " + (turn + 1) : "Best of five";
+  $("hooks-el").textContent = solo ? "Casts: " + p.casts : "";
+  $("score-el").textContent = solo ? "Wins: " + wins + " | Losses: " + losses : "";
+  $("duel-hud").hidden = solo;
+  $("game").classList.toggle("duel", !solo);
+  if (!solo) players.forEach((q, i) => $("p" + (i + 1) + "-el").textContent = "P" + (i + 1) + " · Sum " + q.sum + " · Next " + q.next + " · Rounds " + match[i]);
+  $("pads").hidden = mode !== "race";
+  $("cast-btn").hidden = mode === "race";
+  $("cast-btn").disabled = over || !!p.hook || dive > 0;
+  $("next-btn").hidden = !(over && (solo ? won : true));
+  $("next-btn").textContent = solo ? "Next Level" : matchOver() ? "Rematch" : "Next Round";
+  $("restart-btn").textContent = solo ? "Restart" : "New Match";
+}
+
+function startLevel() {
+  const n = level - 1;
+  zone = ZONES[n % ZONES.length];
+  tod = TIMES[(n + Math.floor(n / ZONES.length)) % TIMES.length];
+  storm = level % 4 === 0;
+  thief = null; thiefWait = 260; dive = 0;
+  if (hum) hum.o.frequency.value = zone.hum;
+  target = mode === "solo" ? 5 + (level - 1) * 2 : 7;
+  over = false; won = false; sparks = []; winner = 0;
+  players = mode === "solo" ? [newPlayer(W / 2)] : mode === "turns" ? [newPlayer(W / 2), newPlayer(W / 2)] : [newPlayer(W * .3), newPlayer(W * .7)];
+  turn = mode === "turns" ? (round - 1) % 2 : 0;  // players swap who starts
+  Object.assign(mermaid, { x: mode === "race" ? W / 2 : 120, y: 305, dir: Math.random() < .5 && mode === "race" ? -1 : 1, mode: "swim" });
+  say(zone.name + ": reach exactly " + target + ". " + (mode === "turns" ? "Player " + (turn + 1) + " starts." : mode === "race" ? "Go!" : hint()));
+  updateHud();
+}
+
+// Restart button and R key: solo replays the level, a duel starts a new match.
+function restart() {
+  if (mode !== "solo") { level = round = 1; match = [0, 0]; }
+  startLevel();
+}
+
+function newGame(newMode) {
+  if (mode === "solo" && started) soloLevel = level;
+  mode = newMode; round = 1; match = [0, 0];
+  level = mode === "solo" ? (soloLevel = 1) : 1;
+  started = true;
+  startLevel();
+  showGame();
+}
+
+function hint() {
+  const tips = { reef: "Aim and cast!", kelp: "She hides in the kelp.", wreck: "Wreckage blocks hooks.", open: "Watch the current.", trench: "Move your light to see.", vents: "Bubble vents deflect hooks." };
+  return tips[zone.scenery] + (level > 1 ? " Beware of thieves." : "");
+}
+
+function cast(i = turn) {
+  const p = players[i];
+  if (!playing || over || !p || p.hook || dive > 0) return;
+  tone(520, .15, .07, "triangle");
+  p.casts++;
+  p.hook = { origin: p.rigX, x: p.rigX, y: 40, age: 0, value: p.next, push: 0 };
+  p.next = roll();
+  updateHud();
+}
+
+function burst(x, y, color) {
+  for (let i = 0; i < 24; i++) sparks.push({ x, y, vx: Math.random() * 6 - 3, vy: Math.random() * 6 - 3, life: 1, color });
+}
+
+function endRound(i) {
+  over = true; winner = i; match[i]++;
+  say("Player " + (i + 1) + (matchOver() ? " wins the match " + match[i] + " to " + match[1 - i] + "!" : " takes round " + round + "."));
+}
+
+function catchHit(i, h) {
+  const p = players[i];
+  p.sum += h.value;
+  burst(h.x, h.y, COLORS[i]);
+  if (p.sum === target) {
+    won = true; mermaid.mode = "captured";
+    if (mode === "solo") { over = true; winner = 0; wins++; say("Perfect catch! Press Next Level to dive deeper."); }
+    else endRound(i);
+    [523, 659, 784].forEach((f, k) => tone(f, .35, .09, "triangle", k * .12));
+  } else if (p.sum > target) {
+    mermaid.mode = "flee"; tone(180, .6, .08, "sawtooth");
+    if (mode === "solo") { over = true; losses++; say("Too much! She got away. Press Restart."); }
+    else { endRound(1 - i); say("Player " + (i + 1) + " went over. " + $("message").textContent); }
+  } else {
+    tone(660, .2);
+    say((mode === "solo" ? "Hit! +" : "Player " + (i + 1) + " hit! +") + h.value + ". " + (target - p.sum) + " more needed.");
+  }
+}
+
+function update(dt) {
+  time += dt / 60;
+  const step = (left, right) => (keys[right] ? 1 : 0) - (keys[left] ? 1 : 0);
+  const clamp = x => Math.max(30, Math.min(W - 30, x));
+  if (mode === "race") {
+    players[0].rigX = clamp(players[0].rigX + step("KeyA", "KeyD") * 7 * dt);
+    players[1].rigX = clamp(players[1].rigX + step("ArrowLeft", "ArrowRight") * 7 * dt);
+  } else {
+    const move = step("ArrowLeft", "ArrowRight") * 7 * dt;
+    players[turn].rigX = clamp(players[turn].rigX + move);
+    lightX = Math.max(0, Math.min(W, lightX + move));
+  }
+  drift = zone.current * (storm ? 1.6 : 1) * Math.sin(time * .5) + (storm && !zone.current ? Math.sin(time * .7) * .9 : 0);
+  if (dive > 0) { dive = Math.max(0, dive - dt); if (!dive) updateHud(); }
+  if (Math.random() < .008 * dt) tone(500 + Math.random() * 500, .08, .025);
+
+  if (level > 1 && !over && !dive) {
+    if (!thief && (thiefWait -= dt) <= 0) {
+      const d = Math.random() < .5 ? 1 : -1;
+      thief = { kind: level % 2 ? "shark" : "octopus", d, x: d > 0 ? -80 : W + 80, y: 130 };
+    }
+    if (thief) {
+      thief.x += thief.d * (thief.kind === "shark" ? 3.2 : 2) * dt;
+      if (thief.x < -100 || thief.x > W + 100) { thief = null; thiefWait = 300 + Math.random() * 240; }
+    }
+  }
+
+  if (mermaid.mode === "swim") {
+    mermaid.x += Math.min(1.6 + (level - 1) * .35, 5) * mermaid.dir * dt;
+    if (mermaid.x > W - 95) mermaid.dir = -1;
+    if (mermaid.x < 95) mermaid.dir = 1;
+  } else if (mermaid.mode === "flee") {
+    mermaid.x += 7 * mermaid.dir * dt;
+  } else {
+    mermaid.y -= 4 * dt;
+    mermaid.x += (players[winner].rigX - mermaid.x) * .05 * dt;
+  }
+
+  players.forEach((p, i) => {
+    const h = p.hook;
+    if (!h) return;
+    h.age += dt;
+    h.y += 6.5 * dt;
+    if (zone.scenery === "vents" && h.y > 180) {
+      VENTS.forEach(v => { const off = h.x - v; if (Math.abs(off) < 40) h.push += (off < 0 ? -1 : 1) * 3 * dt; });
+    }
+    h.push += drift * dt;
+    h.x = h.origin + h.push + Math.sin(h.age / 14) * 18;
+    const dx = h.x - mermaid.x, dy = h.y - mermaid.y;
+    const blocked = zone.scenery === "wreck" && BLOCKS.some(([x, y, w, ht]) => h.x > x - 8 && h.x < x + w + 8 && h.y > y && h.y < y + ht + 8);
+    const stolen = thief && Math.abs(h.x - thief.x) < 48 && Math.abs(h.y - thief.y) < 30;
+    const hit = !over && (dx / 36) ** 2 + ((dy + 8) / 62) ** 2 <= 1;
+    const missed = h.y > 470 || h.x < -20 || h.x > W + 20;
+    if (!(blocked || stolen || hit || missed)) return;
+    p.hook = null;
+    if (blocked || stolen) {
+      say(stolen ? "The " + thief.kind + " stole the hook!" : "The hook hit the wreckage.");
+      burst(h.x, h.y, "#caf0f8"); tone(140, .25, .09, "square");
+    } else if (hit) catchHit(i, h);
+    else say("Missed!");
+    if (mode === "turns" && !over) {
+      const x = p.rigX;
+      turn = 1 - turn; players[turn].rigX = x;
+      say($("message").textContent + " Player " + (turn + 1) + "'s turn.");
+    }
+    updateHud();
+  });
+
+  sparks.forEach(q => { q.x += q.vx * dt; q.y += q.vy * dt; q.life -= .025 * dt; });
+  sparks = sparks.filter(q => q.life > 0);
+  bubbles.forEach(b => { b.y -= b.v * dt; if (b.y < -8) { b.y = H; b.x = Math.random() * W; } });
+  fishes.forEach(f => { f.x = (f.x + f.v * f.d * dt + W + 80) % (W + 80); });
+}
+
+function shape(color, path) { ctx.fillStyle = color; ctx.beginPath(); path(); ctx.fill(); }
+function circle(color, x, y, r) { shape(color, () => ctx.arc(x, y, r, 0, Math.PI * 2)); }
+
+function drawHook(x, y, value, color = "#ffd166") {
+  ctx.strokeStyle = color; ctx.lineWidth = 4; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(x, y - 14); ctx.lineTo(x, y + 6); ctx.arc(x - 8, y + 6, 8, 0, Math.PI); ctx.lineTo(x - 11, y + 2); ctx.stroke();
+  circle("#021b3a", x + 14, y, 11);
+  ctx.fillStyle = "#fff"; ctx.font = "bold 16px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(value, x + 14, y + 1);
+}
+
+function drawMermaid() {
+  const swim = Math.sin(time * 6) * 8;
+  ctx.save();
+  ctx.translate(mermaid.x, mermaid.y + (mermaid.mode === "captured" ? 0 : swim));
+  if (mermaid.mode === "captured") ctx.rotate(Math.sin(time * 12) * .24);
+  ctx.scale(mermaid.dir, 1);
+  shape("#20d4b0", () => { ctx.moveTo(-15, 25); ctx.quadraticCurveTo(-40, 55 + swim, -65, 35); ctx.lineTo(-45, 65); ctx.lineTo(-20, 45); });
+  shape("#f4bb9d", () => ctx.ellipse(0, 10, 13, 35, 0, 0, Math.PI * 2));
+  circle("#ff65ae", -2, -3, 13);
+  circle("#f5c6a5", 0, -42, 22);
+  shape("#632b50", () => ctx.arc(-5, -52, 22, Math.PI, Math.PI * 2));
+  ctx.fillRect(-26, -52, 10, 40);
+  circle("#172b44", 12, -43, 3);
+  ctx.restore();
+}
+
+function line(color, width, path) { ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = "round"; ctx.beginPath(); path(); ctx.stroke(); }
+function rect(color, x, y, w, h) { ctx.fillStyle = color; ctx.fillRect(x, y, w, h); }
+
+function drawBack() {
+  const k = zone.scenery;
+  if (k === "reef") {
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 3; j++) {
+      const x = i * 160 + 40;
+      line(i % 2 ? "#ffa04d" : "#ff7396", 8, () => { ctx.moveTo(x, 480); ctx.lineTo(x + (j - 1) * 18, 440 - j * 12); });
+    }
+  }
+  if (k === "reef" || k === "kelp") {
+    for (let i = 0; i < 12; i++) {
+      const x = i * 80, s = Math.sin(time * 2 + i) * 15, h = (k === "kelp" ? 250 : 60) + (i * 37) % 60;
+      line("#16a879", 8, () => { ctx.moveTo(x, 490); ctx.quadraticCurveTo(x + s, 490 - h / 2, x + s * 1.5, 490 - h); });
+    }
+  }
+  if (k === "wreck") {
+    shape("#4a3426", () => { ctx.moveTo(90, 390); ctx.lineTo(560, 420); ctx.lineTo(500, 495); ctx.lineTo(170, 495); });
+    for (let i = 0; i < 5; i++) circle("#0b1a26", 190 + i * 65, 450, 11);
+    [[640, 440], [690, 455]].forEach(([x, y]) => { rect("#6b4a2b", x, y, 40, 46); rect("#c9a45c", x, y + 10, 40, 5); });
+    rect("#7a4b1f", 780, 450, 70, 38); rect("#ffd166", 780, 462, 70, 7); circle("#ffd166", 815, 445, 8);
+  }
+  if (k === "open") {
+    for (let i = 0; i < 4; i++) {
+      const x = 120 + i * 220, y = 120 + (i % 2) * 90 + Math.sin(time + i) * 25;
+      shape("#e8a5ff99", () => ctx.arc(x, y, 22, Math.PI, 0));
+      for (let j = -1; j < 2; j++) line("#e8a5ff77", 2, () => { ctx.moveTo(x + j * 12, y); ctx.quadraticCurveTo(x + j * 12 + Math.sin(time * 3 + j) * 9, y + 20, x + j * 12, y + 40); });
+    }
+    const tx = (time * 35) % (W + 200) - 100;
+    circle("#6fbf73", tx + 34, 398, 11); circle("#4c8f55", tx - 22, 418, 9); circle("#4c8f55", tx + 14, 420, 9);
+    shape("#3f7d4a", () => ctx.ellipse(tx, 400, 32, 20, 0, 0, Math.PI * 2));
+  }
+  if (k === "vents") {
+    VENTS.forEach(v => {
+      const glow = ctx.createRadialGradient(v, 450, 5, v, 450, 120);
+      glow.addColorStop(0, "#ff6a00aa"); glow.addColorStop(1, "#ff6a0000");
+      circle(glow, v, 450, 120);
+      shape("#1b1216", () => { ctx.moveTo(v - 70, 505); ctx.lineTo(v - 22, 430); ctx.lineTo(v + 22, 430); ctx.lineTo(v + 70, 505); });
+    });
+  }
+}
+
+function drawFront() {
+  const k = zone.scenery;
+  if (k === "kelp") {
+    [270, 520, 730].forEach((x, i) => {
+      for (let j = -1; j < 2; j++) {
+        const s = Math.sin(time * 1.5 + i + j) * 14;
+        line("#0f6b45", 18, () => { ctx.moveTo(x + j * 20, 495); ctx.bezierCurveTo(x + j * 20 + s, 390, x + j * 20 - s, 290, x + j * 20 + s, 190); });
+      }
+    });
+  }
+  if (k === "wreck") BLOCKS.forEach(([x, y, w, h]) => { rect("#7a5637", x, y, w, h); ctx.strokeStyle = "#d1a873"; ctx.lineWidth = 2; ctx.strokeRect(x, y, w, h); });
+  if (k === "vents") {
+    VENTS.forEach(v => {
+      rect("#ffd1a012", v - 40, 180, 80, 250);
+      for (let i = 0; i < 9; i++) {
+        const y = 430 - ((time * 90 + i * 29) % 250);
+        line("#ffe0c0aa", 2, () => ctx.arc(v + Math.sin(i * 3 + time * 4) * 22, y, 4 + i % 3, 0, Math.PI * 2));
+      }
+    });
+  }
+}
+
+function drawThief() {
+  if (!thief) return;
+  ctx.save(); ctx.translate(thief.x, thief.y); ctx.scale(thief.d, 1);
+  if (thief.kind === "shark") {
+    shape("#8fa3b5", () => ctx.ellipse(0, 0, 48, 16, 0, 0, Math.PI * 2));
+    shape("#8fa3b5", () => { ctx.moveTo(-10, -12); ctx.lineTo(0, -34); ctx.lineTo(14, -12); });
+    shape("#8fa3b5", () => { ctx.moveTo(-42, 0); ctx.lineTo(-66, -22); ctx.lineTo(-60, 18); });
+    circle("#10202c", 30, -4, 3);
+  } else {
+    for (let i = -2; i < 3; i++) line("#d96aa0", 6, () => { ctx.moveTo(i * 9, 8); ctx.quadraticCurveTo(i * 14 + Math.sin(time * 6 + i) * 8, 24, i * 16, 34); });
+    circle("#d96aa0", 0, -4, 24); circle("#fff", 6, -8, 5); circle("#10202c", 8, -8, 2);
+  }
+  ctx.restore();
+}
+
+function draw() {
+  const sea = ctx.createLinearGradient(0, 0, 0, H);
+  const colors = !over && players.some(p => target - p.sum <= 2) ? [zone.colors[0], "#3b1030"] : zone.colors;
+  sea.addColorStop(0, colors[0]); sea.addColorStop(1, colors[1]);
+  ctx.fillStyle = sea; ctx.fillRect(0, 0, W, H);
+
+  if (!zone.dark) {
+    ctx.globalAlpha = .08;
+    for (let i = 0; i < 5; i++) {
+      const x = i * 220 + Math.sin(time / 2 + i) * 30;
+      shape(tod.name === "Sunset" ? "#ffc58a" : "#b5faff", () => { ctx.moveTo(x, 0); ctx.lineTo(x + 80, 0); ctx.lineTo(x + 170, H); ctx.lineTo(x + 70, H); });
+    }
+    ctx.globalAlpha = 1;
+  }
+  shape(zone.floor, () => { ctx.moveTo(0, 480); ctx.quadraticCurveTo(250, 450, 450, 485); ctx.quadraticCurveTo(700, 510, W, 470); ctx.lineTo(W, H); ctx.lineTo(0, H); });
+  drawBack();
+  if (zone.fish) fishes.forEach(f => {
+    ctx.save(); ctx.translate(f.x - 40, f.y); ctx.scale(f.d, 1);
+    shape("#ffbd59", () => ctx.ellipse(0, 0, 16, 9, 0, 0, Math.PI * 2));
+    shape("#ff7b54", () => { ctx.moveTo(-14, 0); ctx.lineTo(-27, -10); ctx.lineTo(-27, 10); });
+    circle("#172b44", 8, -3, 2);
+    ctx.restore();
+  });
+  bubbles.forEach(b => line("#c8f5ff88", 2, () => ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2)));
+  drawMermaid();
+  drawFront();
+  drawThief();
+
+  if (tod.tint) rect(tod.tint, 0, 0, W, H);
+  if (zone.dark && !over) {
+    if (mode === "race") {
+      shadeCtx.globalCompositeOperation = "source-over";
+      shadeCtx.clearRect(0, 0, W, H);
+      shadeCtx.fillStyle = "#010208f5"; shadeCtx.fillRect(0, 0, W, H);
+      shadeCtx.globalCompositeOperation = "destination-out";
+      players.forEach(p => {
+        const g = shadeCtx.createRadialGradient(p.rigX, 300, 60, p.rigX, 300, 200);
+        g.addColorStop(0, "#000"); g.addColorStop(1, "#0000");
+        shadeCtx.fillStyle = g; shadeCtx.fillRect(0, 0, W, H);
+      });
+      ctx.drawImage(shadeCanvas, 0, 0);
+    } else {
+      const shade = ctx.createRadialGradient(lightX, lightY, 60, lightX, lightY, 200);
+      shade.addColorStop(0, "#01020800"); shade.addColorStop(1, "#010208f5");
+      rect(shade, 0, 0, W, H);
+    }
+  }
+  if (zone.dark) for (let i = 0; i < 45; i++) circle("#7dffd8", (i * 197 + Math.sin(time + i) * 20) % W, (i * 89 + Math.cos(time * .7 + i) * 15) % 470, 1.8);
+  if (storm) {
+    for (let i = 0; i < 40; i++) { const x = (i * 73 + time * 300) % W, y = (i * 41 + time * 120) % H; line("#cfe8ff33", 1.5, () => { ctx.moveTo(x, y); ctx.lineTo(x + 14, y + 6); }); }
+    const flash = calm ? 0 : Math.max(0, Math.sin(time * 1.1)) ** 30;  // soft, about once every 6 seconds
+    rect("rgba(220,235,255," + flash * .18 + ")", 0, 0, W, H);
+  }
+
+  players.forEach((p, i) => {
+    if (mode === "turns" && i !== turn) {
+      if (p.hook) drawHook(p.hook.x, p.hook.y, p.hook.value, COLORS[i]);
+      return;
+    }
+    const color = mode === "solo" ? "#90e0ef" : COLORS[i];
+    shape(color, () => ctx.rect(p.rigX - 30, 8, 60, 14));
+    if (mode !== "solo") { ctx.fillStyle = "#021b3a"; ctx.font = "bold 12px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("P" + (i + 1), p.rigX, 16); }
+    const tint = mode === "solo" ? COLORS[0] : COLORS[i];
+    if (p.hook) {
+      line("#e0fbff99", 2, () => { ctx.moveTo(p.rigX, 22); ctx.lineTo(p.hook.x, p.hook.y - 14); });
+      drawHook(p.hook.x, p.hook.y, p.hook.value, tint);
+    } else if (!over) {
+      line("#e0fbff99", 2, () => { ctx.moveTo(p.rigX, 22); ctx.lineTo(p.rigX, 34); });
+      drawHook(p.rigX, 48, p.next, tint);
+    }
+  });
+  if (Math.abs(drift) > .25) {
+    ctx.fillStyle = "#fff"; ctx.font = "bold 18px Arial"; ctx.textAlign = "left";
+    ctx.fillText("Current " + (drift > 0 ? "→" : "←").repeat(Math.ceil(Math.abs(drift))), 14, 30);
+  }
+  sparks.forEach(p => { ctx.globalAlpha = Math.max(0, p.life); circle(p.color, p.x, p.y, 4); });
+  ctx.globalAlpha = 1;
+
+  if (dive > 0) {
+    const p = 1 - dive / DIVE, e = p * p * (3 - 2 * p);
+    ctx.drawImage(snapshotCanvas, 0, -e * H);
+    rect("rgba(2,14,35,.75)", 0, 215, W, 90);
+    ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = "bold 34px Arial";
+    ctx.fillText("Diving to: " + zone.name, W / 2, 248);
+    ctx.font = "18px Arial"; ctx.fillText((mode === "solo" ? "Level " : "Round ") + level + " · " + tod.name + (storm ? " · Storm" : ""), W / 2, 282);
+  }
+}
+
+function frame(now) {
+  const dt = Math.min((now - last) / (1000 / 60), 3);
+  last = now;
+  if (playing) { update(dt); draw(); }
+  requestAnimationFrame(frame);
+}
+
+function showGame() {
+  $("splash").hidden = true; $("game").hidden = false;
+  playing = true;
+  startSound();
+  if (!started) { started = true; startLevel(); }
+  updateHud();
+  draw();
+  $("continue-btn").blur();
+}
+function showSplash() {
+  playing = false;
+  audio?.suspend();
+  for (const k in keys) keys[k] = false;
+  $("game").hidden = true; $("splash").hidden = false;
+  $("continue-btn").textContent = "Resume ▶";
+  $("solo-btn").hidden = false;
+  $("continue-btn").focus();
+}
+function nextLevel() {
+  if (!over || (mode === "solo" && !won)) return;
+  if (mode !== "solo" && matchOver()) return restart();
+  snapshotCanvas.getContext("2d").drawImage(canvas, 0, 0);
+  level++; round++; startLevel();
+  if (!calm) { dive = DIVE; updateHud(); }
+}
+
+$("continue-btn").onclick = showGame;
+$("solo-btn").onclick = () => newGame("solo");
+$("turns-btn").onclick = () => newGame("turns");
+$("race-btn").onclick = () => newGame("race");
+document.querySelectorAll("[data-key]").forEach(b => {
+  b.onpointerdown = () => { keys[b.dataset.key] = true; };
+  b.onpointerup = b.onpointercancel = b.onpointerleave = () => { keys[b.dataset.key] = false; };
+});
+document.querySelectorAll("[data-cast]").forEach(b => {
+  b.onpointerdown = () => cast(+b.dataset.cast);
+  b.onclick = e => { if (!e.detail) cast(+b.dataset.cast); };  // keyboard activation
+});
+$("help-btn").onclick = showSplash;
+$("sound-btn").onclick = e => {
+  soundOn = !soundOn; e.target.blur();
+  e.target.textContent = "Sound: " + (soundOn ? "On" : "Off");
+  if (soundOn) startSound(); else audio?.suspend();
+};
+$("cast-btn").onclick = e => { e.target.blur(); cast(); };
+$("next-btn").onclick = nextLevel;
+$("restart-btn").onclick = e => { e.target.blur(); restart(); };
+
+function aim(e) {
+  if (mode === "race") return;
+  const box = canvas.getBoundingClientRect();
+  lightX = (e.clientX - box.left) * W / box.width;
+  lightY = (e.clientY - box.top) * H / box.height;
+  players[turn].rigX = Math.max(30, Math.min(W - 30, lightX));
+}
+canvas.addEventListener("pointermove", aim);
+canvas.addEventListener("pointerdown", aim);
+
+addEventListener("keydown", e => {
+  if (!playing) return;
+  if (["ArrowLeft", "ArrowRight", "Space", "Escape"].includes(e.code) || (mode === "race" && e.code === "Enter")) e.preventDefault();
+  keys[e.code] = true;
+  if (e.repeat) return;
+  if (mode === "race") {
+    if (e.code === "KeyW") cast(0);
+    if (e.code === "Enter") cast(1);
+  } else if (e.code === "Space") cast();
+  if (e.code === "KeyR") restart();
+  if (e.code === "KeyL") nextLevel();
+  if (e.code === "Escape") showSplash();
+});
+addEventListener("keyup", e => { keys[e.code] = false; });
+addEventListener("blur", () => { for (const k in keys) keys[k] = false; });
+
+function boot(saved) {
+  if (saved.level) { level = soloLevel = saved.level; wins = saved.wins; losses = saved.losses; }
+  $("continue-btn").focus();
+  requestAnimationFrame(t => { last = t; requestAnimationFrame(frame); });
+}
+window.claude?.hot?.snapshot(() => ({ level: mode === "solo" ? level : soloLevel, wins, losses }));
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+</script>
+</body>
+</html>
